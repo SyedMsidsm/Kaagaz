@@ -5,6 +5,12 @@ sealed interface Diagnosis {
     data class OneMistake(val method: Method) : Diagnosis
     data class Ambiguous(val methods: List<Method>) : Diagnosis
     data object Unknown : Diagnosis
+
+    /**
+     * The child answered right, which among the suspects only [method] would. Praise them, then ask
+     * a sum from `separatingSum(sum, listOf(method, Method.RIGHT))` and name it only if it shows again.
+     */
+    data class CheckAgain(val method: Method) : Diagnosis
 }
 
 /** Which way of working explains [childAnswer] to [sum]. */
