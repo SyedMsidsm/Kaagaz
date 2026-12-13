@@ -95,8 +95,8 @@ None of these has been measured yet. The real numbers go here after testing in t
 
 ## Plan
 
-- Dec 12 to 15: the mistake library with unit tests, then the Android app with camera, hand tracking and the digit model
-- Dec 16 to 20, prototype round: one sum end to end, all six mistakes, the second reader, spoken hints, testing with children and a demo video
+- Dec 12 to 15, idea round: the mistake library with unit tests, and a preview app where the sum and the child's answer are typed, with hints spoken in Hindi or English
+- Dec 16 to 20, prototype round: camera, hand tracking, the digit model and the second reader, so one sum works end to end from the notebook; testing with children and a demo video
 - Dec 26 and 27, final in Bengaluru: the class scan, Kannada voice, and battery and heat tuning on the iQOO 16
 
 Scope is two- and three-digit addition and subtraction, where ASER shows the gap. Multiplication and division mistakes come next.
