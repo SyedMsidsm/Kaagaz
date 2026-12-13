@@ -6,6 +6,18 @@ Team Quanta's entry for the iQOO Builders Cup 2026, Smart Education track.
 
 Status, Dec 11 2026: idea stage. This repo was created on Dec 11 and all of the code is written here from Dec 12 onward, so the commit history shows the build day by day.
 
+## Install the Round 1 preview
+
+The preview is a smaller app than the one described below. You type the sum and the child's answer, and it names the mistake and speaks a hint in Hindi or English. Camera reading and Kannada come later. It needs Android 8.0 or newer and asks for no internet permission.
+
+1. Copy `kaagaz-0.1.apk` to the phone.
+2. Tap the file. If Android asks, allow the app you opened it from to install unknown apps, then tap **Install**.
+3. Open Kaagaz and tap **Try 53 − 17 = 46**.
+
+With a computer and USB debugging turned on, `adb install kaagaz-0.1.apk` does the same.
+
+For the Hindi voice, the phone needs Hindi voice data downloaded once, under **Text-to-speech** in Settings. Without it the hint still shows as text.
+
 ## Why
 
 In ASER 2024, only 33.7% of rural Class 3 children could do a two-digit subtraction with borrowing. NIPUN Bharat promised basic numeracy for every Class 3 child by 2026-27, which is this school year.
