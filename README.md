@@ -10,7 +10,7 @@ Status, Dec 11 2026: idea stage. This repo was created on Dec 11 and all of the 
 
 The preview is a smaller app than the one described below. You type the sum and the child's answer, or photograph them, and it names the mistake and speaks a hint in Hindi or English. Kannada, watching the pen and a second handwriting reader come later. It needs Android 8.0 or newer. It asks for the camera and no internet permission.
 
-1. Copy `kaagaz-0.2.apk` to the phone.
+1. On the phone, download [kaagaz-0.2.apk](https://github.com/SyedMsidsm/Kaagaz/releases/download/v0.2/kaagaz-0.2.apk).
 2. Tap the file. If Android asks, allow the app you opened it from to install unknown apps, then tap **Install**.
 3. Open Kaagaz and tap **Try 53 − 17 = 46**.
 
