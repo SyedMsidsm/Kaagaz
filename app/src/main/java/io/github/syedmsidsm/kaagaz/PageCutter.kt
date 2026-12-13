@@ -27,8 +27,8 @@ private class Blob(val pixels: MutableList<Int>, var left: Int, var right: Int, 
  * Cuts a photo of one sum in column form: top number, then sign and bottom number, then the answer.
  * [gray] holds [width] x [height] brightness values from 0 to 255. Null when it is not that layout.
  */
-// shortcut: digits must not touch each other, and small carry or borrow marks make a fourth row
-// (so null); handle both once real notebook photos show how children write them.
+// shortcut: digits must not touch each other or be struck through; handle both once real
+// notebook photos show how children write them.
 fun cutPage(gray: IntArray, width: Int, height: Int): Page? {
     val ink = dropThinLines(ink(gray, width, height), width, height)
     // Whatever runs off the edge is a line, the next sum or the desk.
@@ -48,6 +48,8 @@ fun cutPage(gray: IntArray, width: Int, height: Int): Page? {
         else rows += mutableListOf(blob)
     }
     for (sign in flat) rows.minByOrNull { row -> abs(row.map { it.midY }.average() - sign.midY) }?.add(sign)
+    // Small borrow or carry marks written above the top number are not part of the sum.
+    while (rows.size > 3 && rows.first().all { it.h < 0.7 * size }) rows.removeAt(0)
     if (rows.size != 3) return null
 
     val (top, second, answer) = rows.map { joinPieces(it) }

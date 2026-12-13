@@ -64,6 +64,12 @@ class PageCutterTest {
     }
 
     @Test
+    fun ignoresABorrowMarkAboveTheTopNumber() {
+        val page = sum { rect(120, 168, 34, 6); rect(186, 4, 10, 24) }.cut()!!
+        assertEquals(2, page.top.size)
+    }
+
+    @Test
     fun blankPaperIsNotASum() {
         assertNull(Paper().cut())
     }

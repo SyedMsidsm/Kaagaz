@@ -14,13 +14,15 @@ android {
         applicationId = "io.github.syedmsidsm.kaagaz"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "0.1-idea"
+        versionCode = 2
+        versionName = "0.2-idea"
     }
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            // Phones only: the model runtime for emulator processors would double the download.
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
     }
