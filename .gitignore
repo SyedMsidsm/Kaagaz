@@ -21,3 +21,7 @@ keystore.properties
 
 # Children's notebook photos and handwriting stay offline
 data/
+
+# Training environment and exported models
+.venv/
+training/out/
