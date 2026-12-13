@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- No INTERNET permission, on purpose: nothing a child types can leave the phone. -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<!-- No INTERNET permission, on purpose: nothing a child types or photographs can leave the phone. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- A library asks for this; the app has no use for it. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <!-- Lets the app see the phone's speech engine. -->
     <queries>

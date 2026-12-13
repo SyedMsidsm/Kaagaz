@@ -43,7 +43,9 @@ class MainActivity : ComponentActivity() {
                     Box(Modifier.safeDrawingPadding()) {
                         val verdict = state.verdict
                         BackHandler(enabled = verdict != null, onBack = state::back)
+                        BackHandler(enabled = state.camera) { state.camera = false }
                         when {
+                            state.camera -> CameraScreen(state)
                             verdict == null -> MainScreen(state)
                             state.xray -> XrayScreen(verdict) { state.xray = false }
                             else -> ResultScreen(verdict, state)

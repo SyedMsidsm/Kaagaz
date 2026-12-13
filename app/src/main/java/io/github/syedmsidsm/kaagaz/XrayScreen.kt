@@ -72,7 +72,7 @@ fun XrayScreen(verdict: Verdict, onClose: () -> Unit) {
                 Ink,
             )
             if (verdict is Verdict.Found) Note("✓ No hint states the answer to ${verdict.hintOn.sum}", Ink)
-            Note("Reading the handwriting: typed in this preview. In Round 2, two readers must agree.")
+            Note("Reading the handwriting: typed, or read by one digit model and checked by you. A second reader comes later.")
         }
     }
 }

@@ -123,6 +123,9 @@ fun MainScreen(state: KaagazViewModel) {
         val shown = attempt?.sum ?: state.typedSum ?: Sum(53, 17, Sum.Op.SUBTRACT)
         Notebook(shown, attempt?.answer)
 
+        BigButton("📷  Read from the notebook") { state.camera = true }
+        state.photoNote?.let { Note(it, Blue) }
+
         Sheet {
             if (waiting != null && state.typedSum == waiting.next) Note("The second sum, to tell the two mistakes apart. What did the child write?", Blue)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
@@ -141,7 +144,7 @@ fun MainScreen(state: KaagazViewModel) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             examples.forEach { Chip("${it.sum} = ${it.answer}") { state.tryExample(it) } }
         }
-        Note("Round 1 preview. You type the sum here; in Round 2 Kaagaz reads it from the notebook with the camera.", size = 12)
+        Note("Camera reading is new and can get digits wrong, so check them before tapping Check.", size = 12)
     }
 }
 
@@ -178,9 +181,9 @@ fun Welcome(onExample: () -> Unit, onClose: () -> Unit) {
         ) {
             Text("कागज़ means paper", color = Blue, fontFamily = Kalam, fontSize = 18.sp)
             Heading("A maths tutor that finds the wrong step", 26, FontWeight.Bold)
-            Note("Type a sum and the answer a child wrote. Kaagaz works out which step went wrong and says one hint in Hindi, without giving the answer.", Ink, 15)
-            Note("✈  Works in airplane mode. This app has no internet permission, so nothing typed leaves the phone.", Ink)
-            Note("📷  This is the Round 1 preview. Reading the notebook with the camera and a Kannada voice come in Round 2.", Ink)
+            Note("Type or photograph a sum and the answer a child wrote. Kaagaz works out which step went wrong and says one hint in Hindi, without giving the answer.", Ink, 15)
+            Note("✈  Works in airplane mode. This app has no internet permission, so nothing typed or photographed leaves the phone.", Ink)
+            Note("📷  This is a preview. Camera reading can get digits wrong, so check them. A Kannada voice comes later.", Ink)
             BigButton("Try 53 − 17 = 46", onClick = onExample)
             TextButton(onClose, Modifier.fillMaxWidth()) { Text("Type my own sum", fontWeight = FontWeight.SemiBold) }
         }

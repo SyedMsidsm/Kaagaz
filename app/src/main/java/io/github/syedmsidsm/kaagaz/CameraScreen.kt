@@ -1,0 +1,135 @@
+package io.github.syedmsidsm.kaagaz
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Matrix
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.core.ImageCapture
+import androidx.camera.core.ImageCaptureException
+import androidx.camera.core.ImageProxy
+import androidx.camera.view.LifecycleCameraController
+import androidx.camera.view.PreviewView
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asExecutor
+
+// The part of the preview inside the frame, which is all that gets read.
+private const val FRAME_WIDTH = 0.8f
+private const val FRAME_HEIGHT = 0.7f
+
+@Composable
+fun CameraScreen(state: KaagazViewModel) {
+    val context = LocalContext.current
+    var allowed by remember {
+        mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
+    }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = it }
+    LaunchedEffect(Unit) { if (!allowed) ask.launch(Manifest.permission.CAMERA) }
+
+    Page("Read a sum", onBack = { state.camera = false }) {
+        if (allowed) {
+            Viewfinder(state)
+        } else {
+            Note("Kaagaz needs the camera to read the notebook. The photo is not saved and never leaves the phone.", Ink, 15)
+            BigButton("Allow the camera") { ask.launch(Manifest.permission.CAMERA) }
+            Note("If nothing happens, allow Camera for Kaagaz in the phone's Settings.")
+        }
+    }
+}
+
+@Composable
+private fun Viewfinder(state: KaagazViewModel) {
+    val context = LocalContext.current
+    val view = LocalView.current
+    val owner = LocalLifecycleOwner.current
+    val camera = remember { LifecycleCameraController(context) }
+    DisposableEffect(owner) {
+        camera.bindToLifecycle(owner)
+        onDispose { camera.unbind() }
+    }
+    var busy by remember { mutableStateOf(false) }
+    var problem by remember { mutableStateOf<String?>(null) }
+
+    Note("Fit one sum in the frame: the top number, the sign and bottom number, the line, then the answer.", Ink, 15)
+    Box(Modifier.fillMaxWidth().height(420.dp), contentAlignment = Alignment.Center) {
+        AndroidView(
+            {
+                PreviewView(it).apply {
+                    // The default surface ignores Compose clipping and covers the text and button.
+                    implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+                    controller = camera
+                }
+            },
+            Modifier.fillMaxSize().clipToBounds(),
+        )
+        Box(
+            Modifier.fillMaxWidth(FRAME_WIDTH).fillMaxHeight(FRAME_HEIGHT)
+                .border(3.dp, Blue, RoundedCornerShape(8.dp)),
+        )
+    }
+    problem?.let { Note(it, Red) }
+    BigButton(if (busy) "Reading…" else "Take the photo", enabled = !busy) {
+        busy = true
+        problem = null
+        fun finish(result: Reading?, why: String) = view.post {
+            busy = false
+            if (!state.camera) return@post // gone back while it was reading
+            if (result != null) state.fromPhoto(result) else problem = why
+        }
+        camera.takePicture(
+            Dispatchers.Default.asExecutor(),
+            object : ImageCapture.OnImageCapturedCallback() {
+                override fun onCaptureSuccess(image: ImageProxy) {
+                    val photo = image.use { inFrame(it) }
+                    val gray = IntArray(photo.width * photo.height)
+                    photo.getPixels(gray, 0, photo.width, 0, 0, photo.width, photo.height)
+                    for (i in gray.indices) {
+                        val c = gray[i]
+                        gray[i] = ((c shr 16 and 255) * 299 + (c shr 8 and 255) * 587 + (c and 255) * 114) / 1000
+                    }
+                    val page = cutPage(gray, photo.width, photo.height)
+                    finish(page?.let(state.reader::read), "No sum found. Use good light and fit all three rows inside the frame.")
+                }
+
+                override fun onError(exception: ImageCaptureException) {
+                    finish(null, "The camera could not take the photo. Try again.")
+                }
+            },
+        )
+    }
+}
+
+/** The framed part of the photo, upright and at most 800 pixels wide. */
+private fun inFrame(image: ImageProxy): Bitmap {
+    val seen = image.cropRect // what the preview showed
+    val turn = Matrix().apply { postRotate(image.imageInfo.rotationDegrees.toFloat()) }
+    val upright = Bitmap.createBitmap(image.toBitmap(), seen.left, seen.top, seen.width(), seen.height(), turn, true)
+    val w = (upright.width * FRAME_WIDTH).toInt()
+    val h = (upright.height * FRAME_HEIGHT).toInt()
+    val framed = Bitmap.createBitmap(upright, (upright.width - w) / 2, (upright.height - h) / 2, w, h)
+    return if (w <= 800) framed else Bitmap.createScaledBitmap(framed, 800, h * 800 / w, true)
+}

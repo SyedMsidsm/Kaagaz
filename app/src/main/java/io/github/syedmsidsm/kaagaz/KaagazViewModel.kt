@@ -34,6 +34,15 @@ class KaagazViewModel(application: Application) : AndroidViewModel(application) 
     var hintLevel by mutableStateOf(1)
     var showWelcome by mutableStateOf(false)
 
+    var camera by mutableStateOf(false)
+
+    /** What to tell the user about numbers that came from a photo. */
+    var photoNote by mutableStateOf<String?>(null)
+        private set
+
+    private val readerLazy = lazy { DigitReader(application) }
+    val reader by readerLazy
+
     val tooBig: Boolean
         get() = op == Sum.Op.SUBTRACT && (bottom.toIntOrNull() ?: 0) > (top.toIntOrNull() ?: Int.MAX_VALUE)
 
@@ -52,9 +61,27 @@ class KaagazViewModel(application: Application) : AndroidViewModel(application) 
         xray = false
         hintLevel = 1
         spokenHint = null
+        photoNote = null
     }
 
-    override fun onCleared() = voice.shutdown()
+    /** Fills the fields from a photo; a number with a doubtful digit is left blank. Never checks by itself. */
+    fun fromPhoto(reading: Reading) {
+        top = reading.top?.toString() ?: ""
+        bottom = reading.bottom?.toString() ?: ""
+        answer = reading.answer?.toString() ?: ""
+        op = reading.op
+        photoNote = if (listOf(reading.top, reading.bottom, reading.answer).contains(null)) {
+            "Some digits were unclear, so those boxes are empty. Type them, and check the others."
+        } else {
+            "Read from the photo. Check the numbers, then tap Check."
+        }
+        camera = false
+    }
+
+    override fun onCleared() {
+        voice.shutdown()
+        if (readerLazy.isInitialized()) reader.close()
+    }
 
     /** Back to the main screen with the sum still filled in. */
     fun back() {
@@ -67,10 +94,12 @@ class KaagazViewModel(application: Application) : AndroidViewModel(application) 
         top = ""
         bottom = ""
         answer = ""
+        photoNote = null
     }
 
     fun tryExample(example: Attempt) {
         waiting = null
+        photoNote = null
         fill(example.sum, example.answer.toString())
         check()
     }
