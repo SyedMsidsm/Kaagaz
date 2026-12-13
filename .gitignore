@@ -1,0 +1,23 @@
+# Build output
+build/
+.gradle/
+.kotlin/
+*.apk
+*.aab
+
+# IDE and local settings
+.idea/
+*.iml
+local.properties
+.DS_Store
+Thumbs.db
+
+# Signing keys and secrets never go in git
+*.jks
+*.keystore
+*.p12
+keystore.properties
+.env
+
+# Children's notebook photos and handwriting stay offline
+data/
