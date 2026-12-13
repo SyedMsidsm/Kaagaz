@@ -10,6 +10,13 @@ import kotlin.random.Random
  * right is used only when nothing else separates them.
  */
 fun separatingSum(asked: Sum, suspects: List<Method>, random: Random = Random.Default): Sum? {
+    // The design's own second sum (after 60 − 24) goes first, so the app agrees with the README.
+    val designed = Sum(52, 17, Sum.Op.SUBTRACT)
+    if (asked.op == designed.op && asked != designed && asked.top in 10..99 && asked.bottom in 10..99) {
+        val answers = suspects.map { it.answer(designed) }
+        if (answers.toSet().size == answers.size) return designed
+    }
+
     var fallback: Sum? = null
     val bottoms = sameLength(asked.bottom).shuffled(random)
     for (top in sameLength(asked.top).shuffled(random)) {

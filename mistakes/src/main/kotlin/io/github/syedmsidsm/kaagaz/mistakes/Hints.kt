@@ -25,9 +25,36 @@ fun hints(sum: Sum, method: Method): List<Hint> {
 private val HI = listOf("इकाई", "दहाई", "सैकड़े")
 private val EN = listOf("ones", "tens", "hundreds")
 
+/**
+ * The column (0 = ones) [method] first trips on: where the carry or borrow that goes wrong starts.
+ * Null when it does not go wrong on [sum].
+ */
+fun troubleColumn(sum: Sum, method: Method): Int? {
+    val right = Method.RIGHT.answer(sum) ?: return null
+    if ((method.answer(sum) ?: return null) == right) return null
+    if (sum.op == Sum.Op.ADD) return (0..1).first { digit(sum.top, it) + digit(sum.bottom, it) >= 10 }
+    return topRowAt(sum, method).second
+}
+
+/** Works the columns correctly until the one [method] trips on: the top row as it then reads, and that column. */
+private fun topRowAt(sum: Sum, method: Method): Pair<IntArray, Int> {
+    val t = IntArray(3) { digit(sum.top, it) }
+    var i = 0
+    while (true) {
+        val b = digit(sum.bottom, i)
+        if (if (method == Method.ZERO_MINUS_N) t[i] == 0 && b > 0 else t[i] < b) return t to i
+        if (t[i] < b) {
+            var j = i + 1
+            while (t[j] == 0) t[j++] = 9
+            t[j]--
+        }
+        i++
+    }
+}
+
 private fun addHints(sum: Sum, method: Method): List<Hint> {
     // The first column that reaches 10: no carry has come into it.
-    val i = (0..1).first { digit(sum.top, it) + digit(sum.bottom, it) >= 10 }
+    val i = troubleColumn(sum, method)!!
     val a = digit(sum.top, i)
     val b = digit(sum.bottom, i)
     val total = a + b
@@ -73,19 +100,7 @@ private fun addHints(sum: Sum, method: Method): List<Hint> {
 }
 
 private fun subtractHints(sum: Sum, method: Method): List<Hint> {
-    // Work the columns correctly until the one this mistake trips on. [t] is the top row as it then reads.
-    val t = IntArray(3) { digit(sum.top, it) }
-    var i = 0
-    while (true) {
-        val b = digit(sum.bottom, i)
-        if (if (method == Method.ZERO_MINUS_N) t[i] == 0 && b > 0 else t[i] < b) break
-        if (t[i] < b) {
-            var j = i + 1
-            while (t[j] == 0) t[j++] = 9
-            t[j]--
-        }
-        i++
-    }
+    val (t, i) = topRowAt(sum, method)
     // Borrowing across a 0 goes wrong only when the ones borrow and the tens have nothing to give.
     val top = t[i]
     val bottom = digit(sum.bottom, i)
