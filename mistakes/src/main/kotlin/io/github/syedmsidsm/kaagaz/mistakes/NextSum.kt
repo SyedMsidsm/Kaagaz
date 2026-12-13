@@ -19,7 +19,7 @@ fun separatingSum(asked: Sum, suspects: List<Method>, random: Random = Random.De
             if (sum == asked || right == null) continue
             val answers = suspects.map { it.answer(sum) }
             if (null in answers || answers.toSet().size < answers.size) continue
-            if (suspects.none { it != Method.RIGHT && it.answer(sum) == right }) return sum
+            if (right !in answers) return sum
             if (fallback == null) fallback = sum
         }
     }
@@ -28,17 +28,16 @@ fun separatingSum(asked: Sum, suspects: List<Method>, random: Random = Random.De
 
 /**
  * What [childAnswer] to the separating sum says about the [suspects] from the first sum.
- * A right answer is never turned into a named mistake, even when it points to one (0 − N = N on
- * 52 − 17): that comes back as [Diagnosis.CheckAgain].
+ * A suspect may give the right answer here (0 − N = N on 52 − 17), and then a right answer points to it:
+ * the app praises the child and gives that hint on the first sum, the one they got wrong.
  */
 fun narrow(suspects: List<Method>, sum: Sum, childAnswer: Int): Diagnosis {
     val fits = suspects.filter { it.answer(sum) == childAnswer }
     return when {
-        childAnswer == Method.RIGHT.answer(sum) ->
-            if (fits.size == 1) Diagnosis.CheckAgain(fits.single()) else Diagnosis.Correct
-        fits.isEmpty() -> Diagnosis.Unknown
         fits.size == 1 -> Diagnosis.OneMistake(fits.single())
-        else -> Diagnosis.Ambiguous(fits)
+        fits.size > 1 -> Diagnosis.Ambiguous(fits)
+        childAnswer == Method.RIGHT.answer(sum) -> Diagnosis.Correct
+        else -> Diagnosis.Unknown
     }
 }
 
