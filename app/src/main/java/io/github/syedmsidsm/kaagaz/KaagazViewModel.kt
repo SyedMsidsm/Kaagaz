@@ -1,13 +1,20 @@
 package io.github.syedmsidsm.kaagaz
 
+import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.ViewModel
+import androidx.lifecycle.AndroidViewModel
 import io.github.syedmsidsm.kaagaz.mistakes.Sum
 
 /** What is typed and what is on screen. Survives rotation. */
-class KaagazViewModel : ViewModel() {
+class KaagazViewModel(application: Application) : AndroidViewModel(application) {
+    val voice = Voice(application)
+    var language by mutableStateOf(Language.HINDI)
+
+    /** The hint already read out by itself, so that rotating or coming back does not repeat it. */
+    var spokenHint: String? = null
+
     var top by mutableStateOf("")
     var bottom by mutableStateOf("")
     var answer by mutableStateOf("")
@@ -44,7 +51,10 @@ class KaagazViewModel : ViewModel() {
         verdict = judge(typed ?: return, waiting)
         xray = false
         hintLevel = 1
+        spokenHint = null
     }
+
+    override fun onCleared() = voice.shutdown()
 
     /** Back to the main screen with the sum still filled in. */
     fun back() {

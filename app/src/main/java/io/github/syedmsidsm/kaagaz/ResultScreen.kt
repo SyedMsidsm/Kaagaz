@@ -2,20 +2,31 @@ package io.github.syedmsidsm.kaagaz
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -23,7 +34,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -37,7 +50,7 @@ fun ResultScreen(verdict: Verdict, state: KaagazViewModel) {
     val (sum, answer) = verdict.attempt
     Page("$sum = $answer", onBack = state::back) {
         when (verdict) {
-            is Verdict.Right -> RightAnswer(verdict.attempt)
+            is Verdict.Right -> RightAnswer(verdict.attempt, state)
             is Verdict.Quiet -> StayingQuiet(verdict.attempt)
             is Verdict.Unsure -> NotSureYet(verdict, state::askNext)
             is Verdict.Found -> Found(verdict, state)
@@ -54,7 +67,7 @@ fun ResultScreen(verdict: Verdict, state: KaagazViewModel) {
 private fun Kind(text: String, color: Color) = Text(text, color = color, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
 
 @Composable
-private fun RightAnswer(attempt: Attempt) {
+private fun RightAnswer(attempt: Attempt, state: KaagazViewModel) {
     val (sum, answer) = attempt
     Notebook(sum, answer)
     Sheet(edge = Color(0xFFBFDCC9)) {
@@ -62,7 +75,10 @@ private fun RightAnswer(attempt: Attempt) {
         Heading("$answer is correct. Every step checks out.")
         val top = digitAt(sum.top, 1)
         val borrowed = sum.op == Sum.Op.SUBTRACT && digitAt(sum.top, 0) < digitAt(sum.bottom, 0) && top > 0
-        Hindi("बहुत बढ़िया!" + if (borrowed) " तुमने उधार लेकर $top को ${top - 1} बनाया।" else "", 18)
+        val praise = "बहुत बढ़िया!" + if (borrowed) " तुमने उधार लेकर $top को ${top - 1} बनाया।" else ""
+        Hindi(praise, 18)
+        // The praise is written in Hindi only, so it is read in Hindi whatever voice is picked.
+        ListenButton(state.voice, Language.HINDI) { state.voice.speak(praise, Language.HINDI) }
     }
 }
 
@@ -133,6 +149,23 @@ private fun Found(verdict: Verdict.Found, state: KaagazViewModel) {
     }
 
     val hint = hints(sum, verdict.method)[level - 1]
+    // A child who has just got one right hears that first.
+    val praised = rightThisTime && level == 1
+    val language = state.language
+    val words = when (language) {
+        Language.HINDI -> (if (praised) "बहुत बढ़िया! " else "") + hint.hindi
+        Language.ENGLISH -> (if (praised) "Very good! " else "") + hint.english
+    }
+    // Each new hint is read out once by itself.
+    val voice = state.voice
+    val key = "$sum ${verdict.method} $level"
+    LaunchedEffect(key, voice.ready) {
+        if (voice.ready && state.spokenHint != key) {
+            state.spokenHint = key
+            voice.speak(words, language)
+        }
+    }
+    DisposableEffect(key) { onDispose { voice.stop() } }
     Sheet(fill = Highlight, edge = HighlightEdge) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -144,6 +177,11 @@ private fun Found(verdict: Verdict.Found, state: KaagazViewModel) {
         if (level == 2) Sticks(sum, verdict.method)
         Hindi(hint.hindi)
         Note(hint.english, Color(0xFF4A4F5C))
+        LanguageSwitch(language) { picked ->
+            state.language = picked
+            voice.stop()
+        }
+        ListenButton(voice, language) { voice.speak(words, language) }
     }
 
     if (level < 3) {
@@ -156,6 +194,52 @@ private fun Found(verdict: Verdict.Found, state: KaagazViewModel) {
             NumberField("The child's new answer", again, { again = it }, Modifier.fillMaxWidth(), digits = 6)
             BigButton("Check again", enabled = again.isNotEmpty()) { state.recheck(sum, again.toInt()) }
         }
+    }
+}
+
+@Composable
+private fun LanguageSwitch(chosen: Language, onChoose: (Language) -> Unit) {
+    val shape = CircleShape
+    Row(Modifier.height(48.dp).clip(shape).border(1.dp, Color(0xFFD8B85E), shape).semantics { contentDescription = "Voice language" }) {
+        Language.entries.forEach { language ->
+            val on = language == chosen
+            Box(
+                Modifier.width(96.dp).height(48.dp).background(if (on) HighlightInk else Color.Transparent)
+                    .clickable(role = Role.RadioButton) { onChoose(language) }.semantics { selected = on },
+                contentAlignment = Alignment.Center,
+            ) { Text(language.hindiName, fontSize = 14.sp, color = if (on) Color.White else HighlightInk) }
+        }
+    }
+}
+
+/** Listen, Stop while speaking, or why the phone cannot speak. */
+@Composable
+private fun ListenButton(voice: Voice, language: Language, onListen: () -> Unit) {
+    val missing = voice.ready && !voice.has(language)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Button(
+            onClick = { if (voice.speaking) voice.stop() else onListen() },
+            modifier = Modifier.heightIn(min = 48.dp),
+            enabled = voice.ready && !missing,
+            colors = ButtonDefaults.buttonColors(containerColor = if (voice.speaking) Ink else Blue),
+        ) {
+            Text(
+                when {
+                    missing -> "No ${language.englishName} voice"
+                    voice.speaking -> "■  रोकें · Stop"
+                    else -> "🔊  सुनें · Listen"
+                },
+                fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
+            )
+        }
+        if (voice.speaking) Note("Speaking in ${language.englishName}…", Color(0xFF4A3200), 13)
+    }
+    if (missing) {
+        val other = if (language == Language.HINDI) "switch the voice to English" else "switch the voice to Hindi"
+        Note(
+            "This phone has no ${language.englishName} voice, so the hint shows as text. Add one in Settings › Text-to-speech, or $other.",
+            Color(0xFF4A3200), 13,
+        )
     }
 }
 

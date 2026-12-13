@@ -178,7 +178,7 @@ fun Welcome(onExample: () -> Unit, onClose: () -> Unit) {
         ) {
             Text("कागज़ means paper", color = Blue, fontFamily = Kalam, fontSize = 18.sp)
             Heading("A maths tutor that finds the wrong step", 26, FontWeight.Bold)
-            Note("Type a sum and the answer a child wrote. Kaagaz works out which step went wrong and gives one hint in Hindi, without giving the answer.", Ink, 15)
+            Note("Type a sum and the answer a child wrote. Kaagaz works out which step went wrong and says one hint in Hindi, without giving the answer.", Ink, 15)
             Note("✈  Works in airplane mode. This app has no internet permission, so nothing typed leaves the phone.", Ink)
             Note("📷  This is the Round 1 preview. Reading the notebook with the camera and a Kannada voice come in Round 2.", Ink)
             BigButton("Try 53 − 17 = 46", onClick = onExample)

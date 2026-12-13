@@ -18,6 +18,16 @@ import androidx.core.content.edit
 class MainActivity : ComponentActivity() {
     private val state by viewModels<KaagazViewModel>()
 
+    override fun onResume() {
+        super.onResume()
+        if (state.voice.ready) state.voice.refresh()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        state.voice.stop()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Light only in this preview, so the status and navigation bar icons stay dark.
         val bars = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
