@@ -63,7 +63,7 @@ enum class Method {
     }
 }
 
-private fun digit(n: Int, column: Int) = when (column) {
+internal fun digit(n: Int, column: Int) = when (column) {
     0 -> n % 10
     1 -> n / 10 % 10
     else -> n / 100
