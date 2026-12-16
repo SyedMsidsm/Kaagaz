@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Matrix
+import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.ImageCapture
@@ -74,7 +75,7 @@ private fun Viewfinder(state: KaagazViewModel) {
     var busy by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
 
-    Note("Fit one sum in the frame: the top number, the sign and bottom number, the line, then the answer.", Ink, 15)
+    Note("Fit one sum in the frame and hold still: the photo takes itself. You can also tap the button.", Ink, 15)
     Box(Modifier.fillMaxWidth().height(420.dp), contentAlignment = Alignment.Center) {
         AndroidView(
             {
@@ -91,14 +92,20 @@ private fun Viewfinder(state: KaagazViewModel) {
                 .border(3.dp, Blue, RoundedCornerShape(8.dp)),
         )
     }
-    problem?.let { Note(it, Red) }
-    BigButton(if (busy) "Reading…" else "Take the photo", enabled = !busy) {
+    // By itself the camera only leaves this screen with all three numbers; the button accepts blanks.
+    fun shoot(byItself: Boolean) {
+        if (busy) return
         busy = true
-        problem = null
+        if (!byItself) problem = null
         fun finish(result: Reading?, why: String) = view.post {
             busy = false
             if (!state.camera) return@post // gone back while it was reading
-            if (result != null) state.fromPhoto(result) else problem = why
+            val complete = result?.run { top != null && bottom != null && answer != null } == true
+            when {
+                byItself -> if (complete) state.fromPhoto(result!!)
+                result != null -> state.fromPhoto(result)
+                else -> problem = why
+            }
         }
         camera.takePicture(
             Dispatchers.Default.asExecutor(),
@@ -121,6 +128,35 @@ private fun Viewfinder(state: KaagazViewModel) {
             },
         )
     }
+
+    DisposableEffect(camera) {
+        val still = Stillness()
+        camera.setImageAnalysisAnalyzer(Dispatchers.Default.asExecutor()) { frame ->
+            val ready = frame.use { still.see(coarse(it), SystemClock.elapsedRealtime()) }
+            if (ready) view.post { if (state.camera) shoot(byItself = true) }
+        }
+        onDispose { camera.clearImageAnalysisAnalyzer() }
+    }
+
+    problem?.let { Note(it, Red) }
+    BigButton(if (busy) "Reading…" else "Take the photo", enabled = !busy) { shoot(byItself = false) }
+}
+
+/** The middle of a camera frame as 24 x 24 block brightnesses: enough to tell movement from stillness. */
+private fun coarse(frame: ImageProxy): IntArray {
+    val luma = frame.planes[0]
+    val w = frame.width * 7 / 10
+    val h = frame.height * 7 / 10
+    val left = (frame.width - w) / 2
+    val top = (frame.height - h) / 2
+    val sums = IntArray(24 * 24)
+    val counts = IntArray(24 * 24)
+    for (y in 0 until h step 4) for (x in 0 until w step 4) {
+        val block = y * 24 / h * 24 + x * 24 / w
+        sums[block] += luma.buffer.get((top + y) * luma.rowStride + (left + x) * luma.pixelStride).toInt() and 255
+        counts[block]++
+    }
+    return IntArray(sums.size) { sums[it] / maxOf(1, counts[it]) }
 }
 
 /** The framed part of the photo, upright and at most 800 pixels wide. */

@@ -16,7 +16,7 @@ The preview is a smaller app than the one described below. You type the sum and 
 
 With a computer and USB debugging turned on, `adb install kaagaz-0.2.apk` does the same.
 
-To read a sum with the camera, tap **Read from the notebook**, hold the phone flat over the page and fit one sum in the frame: top number, sign and bottom number, a line, then the answer. Write with a pen and keep the digits apart. Check the numbers before tapping **Check**, because the reading can be wrong. The photo is not saved.
+To read a sum with the camera, tap **Read from the notebook**, hold the phone flat over the page and fit one sum in the frame: top number, sign and bottom number, a line, then the answer. Hold still and the photo takes itself once all three numbers are clear; otherwise tap **Take the photo**. Write with a pen and keep the digits apart. Check the numbers before tapping **Check**, because the reading can be wrong. The photo is not saved.
 
 For the Hindi voice, the phone needs Hindi voice data downloaded once, under **Text-to-speech** in Settings. Without it the hint still shows as text.
 
