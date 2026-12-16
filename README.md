@@ -1,20 +1,20 @@
 # Kaagaz
 
-Kaagaz (कागज़, "paper") is an offline maths tutor for young children. The child works sums in an ordinary notebook while a phone on a stand watches the page. When the child lifts the pen, Kaagaz reads the working, finds the step that went wrong and asks one short question about it out loud, in Hindi, Kannada or English. It never gives the answer, and nothing the child writes or says leaves the phone.
+Kaagaz (कागज़, "paper") is an offline maths tutor for young children. The child works sums in an ordinary notebook while a phone on a stand watches the page. When the page holds still, Kaagaz reads the working, finds the step that went wrong and asks one short question about it out loud, in Hindi, Kannada or English. It never gives the answer, and nothing the child writes or says leaves the phone.
 
 Team Quanta's entry for the iQOO Builders Cup 2026, Smart Education track.
 
 Status, Dec 11 2026: idea stage. This repo was created on Dec 11 and all of the code is written here from Dec 12 onward, so the commit history shows the build day by day.
 
-## Install the Round 1 preview
+## Install the preview
 
-The preview is a smaller app than the one described below. You type the sum and the child's answer, or photograph them, and it names the mistake and speaks a hint in Hindi or English. Kannada, watching the pen and a second handwriting reader come later. It needs Android 8.0 or newer. It asks for the camera and no internet permission.
+The preview is a smaller app than the one described below. You type the sum and the child's answer, or photograph them, and it names the mistake and speaks a hint in Hindi or English. Kannada and a second handwriting reader come later. It needs Android 8.0 or newer. It asks for the camera and no internet permission.
 
-1. On the phone, download [kaagaz-0.2.apk](https://github.com/SyedMsidsm/Kaagaz/releases/download/v0.2/kaagaz-0.2.apk).
+1. On the phone, download [kaagaz-0.3.apk](https://github.com/SyedMsidsm/Kaagaz/releases/download/v0.3/kaagaz-0.3.apk).
 2. Tap the file. If Android asks, allow the app you opened it from to install unknown apps, then tap **Install**.
 3. Open Kaagaz and tap **Try 53 − 17 = 46**.
 
-With a computer and USB debugging turned on, `adb install kaagaz-0.2.apk` does the same.
+With a computer and USB debugging turned on, `adb install kaagaz-0.3.apk` does the same.
 
 To read a sum with the camera, tap **Read from the notebook**, hold the phone flat over the page and fit one sum in the frame: top number, sign and bottom number, a line, then the answer. Hold still and the photo takes itself once all three numbers are clear; otherwise tap **Take the photo**. Write with a pen and keep the digits apart. Check the numbers before tapping **Check**, because the reading can be wrong. The photo is not saved.
 
@@ -45,7 +45,7 @@ If the child is still stuck, the next hint shows a bundle of 10 sticks being ope
 ## How it works
 
 1. The child writes the sum in any notebook, with the phone on a stand above it.
-2. Hand tracking sees the pen lift, and only then does the camera take a picture (the sharpest of five frames, with the torch as fill light).
+2. The phone waits until the page holds still, then takes the picture by itself.
 3. Two handwriting readers read the digits and the small borrow and carry marks. If they disagree, Kaagaz asks the child.
 4. The mistake library finds the column that went wrong and the method behind it.
 5. An on-device language model words one short hint, code checks every number in it, and the phone speaks it.
@@ -76,7 +76,6 @@ Telling a child they made a mistake when they didn't is the worst thing a tutor 
 Everything runs on the phone. There is no server.
 
 - Kotlin and CameraX for the app and camera
-- MediaPipe hand landmarker to detect the pen lift
 - A small digit model trained on MNIST and EMNIST, run with LiteRT
 - TrOCR from Qualcomm AI Hub as the second reader
 - A Gemma-class on-device language model for the wording of hints
@@ -91,15 +90,15 @@ None of these has been measured yet. The real numbers go here after testing in t
 | Digit reading on children's handwriting | 97% or better |
 | Correct diagnosis of the mistake | 90% or better |
 | False "you made a mistake" alarms | 1% or less |
-| Pen lift to spoken hint | Under 2 seconds |
+| Photo to spoken hint | Under 2 seconds |
 | Children tested, with a parent's consent | At least 5 by Dec 20 |
 | Child data sent off the phone | None |
 
 ## Plan
 
 - Dec 12 to 15, idea round: the mistake library with unit tests, and a preview app where the sum and the child's answer are typed, with hints spoken in Hindi or English
-- Dec 16 to 20, prototype round: camera, hand tracking, the digit model and the second reader, so one sum works end to end from the notebook; testing with children and a demo video
-- Dec 26 and 27, final in Bengaluru: the class scan, Kannada voice, and battery and heat tuning on the iQOO 16
+- Dec 16 to 20, prototype round: a camera that takes the photo when the page holds still, the digit model, so one sum works end to end from the notebook; testing with children and a demo video
+- Dec 26 and 27, final in Bengaluru: the second reader, the on-device language model, the class scan, Kannada voice, and battery and heat tuning on the iQOO 16
 
 Scope is two- and three-digit addition and subtraction, where ASER shows the gap. Multiplication and division mistakes come next.
 
