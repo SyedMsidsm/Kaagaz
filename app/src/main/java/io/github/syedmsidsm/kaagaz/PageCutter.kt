@@ -27,10 +27,10 @@ private class Blob(val pixels: MutableList<Int>, var left: Int, var right: Int, 
  * Cuts a photo of one sum in column form: top number, then sign and bottom number, then the answer.
  * [gray] holds [width] x [height] brightness values from 0 to 255. Null when it is not that layout.
  */
-// shortcut: digits must not touch each other or be struck through; handle both once real
-// notebook photos show how children write them.
+// shortcut: digits and marks must not touch each other; handle that once real notebook photos
+// show how children write them.
 fun cutPage(gray: IntArray, width: Int, height: Int): Page? {
-    val ink = dropThinLines(ink(gray, width, height), width, height)
+    val ink = dropThinLines(eraseRules(ink(gray, width, height), width, height), width, height)
     // Whatever runs off the edge is a line, the next sum or the desk.
     var blobs = blobs(ink, width, height).filter {
         it.pixels.size > 20 && it.left > 0 && it.top > 0 && it.right < width - 1 && it.bottom < height - 1
@@ -40,7 +40,14 @@ fun cutPage(gray: IntArray, width: Int, height: Int): Page? {
     blobs = blobs.filter { max(it.w, it.h) >= size / 4 }
         .filterNot { it.w > 2.5 * it.h && it.w > 1.5 * size } // the line above the answer
 
-    val (flat, upright) = blobs.partition { it.w > 2 * it.h && it.h < size / 2 }
+    val (flat, standing) = blobs.partition { it.w > 2 * it.h && it.h < size / 2 }
+    // Borrowed and carried digits are written much smaller than the sum itself.
+    fun small(blob: Blob) = blob.h < 0.6 * size
+    val tall = standing.filterNot(::small)
+    // A small one sitting on top of a digit is a mark; drop it before it is joined to that digit.
+    val upright = standing.filterNot { mark ->
+        small(mark) && tall.any { mark.left <= it.right && it.left <= mark.right && mark.bottom < it.top + size / 4 }
+    }
     val rows = mutableListOf<MutableList<Blob>>()
     for (blob in upright.sortedBy { it.midY }) {
         val row = rows.lastOrNull()
@@ -48,11 +55,10 @@ fun cutPage(gray: IntArray, width: Int, height: Int): Page? {
         else rows += mutableListOf(blob)
     }
     for (sign in flat) rows.minByOrNull { row -> abs(row.map { it.midY }.average() - sign.midY) }?.add(sign)
-    // Small borrow or carry marks written above the top number are not part of the sum.
-    while (rows.size > 3 && rows.first().all { it.h < 0.7 * size }) rows.removeAt(0)
+    rows.removeAll { row -> row.all(::small) } // marks on a line of their own
     if (rows.size != 3) return null
 
-    val (top, second, answer) = rows.map { joinPieces(it) }
+    val (first, second, third) = rows.map { joinPieces(it) }
     if (second.size < 2) return null
     val sign = second.first()
     val op = when {
@@ -60,7 +66,10 @@ fun cutPage(gray: IntArray, width: Int, height: Int): Page? {
         isPlus(sign, width) -> Sum.Op.ADD
         else -> return null
     }
-    val bottom = second.drop(1)
+    // Marks beside a digit, such as the borrowed 1 in front of a 3. The plus sign is often small, so it is not filtered.
+    val bottom = second.drop(1).filterNot(::small)
+    val answer = third.filterNot(::small)
+    val top = inColumns(first.filterNot(::small), if (bottom.size > answer.size) bottom else answer)
     if (listOf(top, bottom, answer).any { it.size !in 1..3 }) return null
     fun pictures(row: List<Blob>) = row.map { picture(it, width) }
     return Page(pictures(top), op, pictures(bottom), pictures(answer))
@@ -85,6 +94,60 @@ private fun ink(gray: IntArray, width: Int, height: Int): BooleanArray {
             sum[y1 * (width + 1) + x0] + sum[y0 * (width + 1) + x0]
         gray[i] * 100L * (x1 - x0) * (y1 - y0) < total * 70
     }
+}
+
+/**
+ * Takes out long straight strokes: notebook rules, however thick or tilted, and the line above the
+ * answer. No digit has one. Where a digit's stroke crosses a rule, the crossing is kept.
+ */
+private fun eraseRules(ink: BooleanArray, width: Int, height: Int): BooleanArray {
+    val half = width / 10
+    val slopes = (-16..16).map { it / 80.0 }
+    // [from] is where the stretch starts: looking to one side as well finds the pixels near a line's end.
+    fun straight(x: Int, y: Int, slope: Double, from: Int): Boolean {
+        var seen = 0
+        var inked = 0
+        for (dx in from..from + 2 * half step 4) {
+            val nx = x + dx
+            val ny = y + (dx * slope).roundToInt()
+            if (nx !in 0 until width || ny !in 1 until height - 1) continue
+            seen++
+            if (ink[ny * width + nx] || ink[(ny - 1) * width + nx] || ink[(ny + 1) * width + nx]) inked++
+        }
+        return seen > half / 4 && inked >= seen * 0.92
+    }
+    val rule = BooleanArray(ink.size) { i ->
+        ink[i] && slopes.any { slope -> (-2 * half..0 step half).any { straight(i % width, i / width, slope, it) } }
+    }
+    val kept = ink.copyOf()
+    for (x in 0 until width) {
+        var y = 0
+        while (y < height) {
+            if (!rule[y * width + x]) { y++; continue }
+            var end = y
+            while (end < height && rule[end * width + x]) end++
+            val crossed = y >= 2 && end + 1 < height && ink[(y - 2) * width + x] && ink[(end + 1) * width + x]
+            if (!crossed) for (row in y until end) kept[row * width + x] = false
+            y = end
+        }
+    }
+    return kept
+}
+
+/**
+ * Picks the top number's digits out from borrowing marks written beside them, such as "4 5 13" for a
+ * struck 53: the digit that stands over each column below is the one that was there first.
+ */
+// shortcut: a borrowed-from hundreds digit above a shorter sum is dropped too; the user checks the fields.
+private fun inColumns(top: List<Blob>, below: List<Blob>): List<Blob> {
+    if (below.size < 2 || top.size <= below.size) return top
+    fun x(blob: Blob) = (blob.left + blob.right) / 2
+    val picked = below.map { column -> top.minBy { abs(x(it) - x(column)) } }.distinct()
+    val pitch = x(below[1]) - x(below[0])
+    val others = top - picked.toSet()
+    // With nothing else squeezed in, a digit further left is just a longer number, as in 103 - 27.
+    val longer = others.all { x(it) < x(below[0]) - pitch / 2 }
+    return if (longer) others + picked else picked
 }
 
 /**

@@ -30,6 +30,37 @@ def emnist(split):
         return images, idx("labels-idx1", 8)
 
 
+def struck(images, rng):
+    """The digits crossed out, as a child does when borrowing, then centred again as the app does."""
+    out = np.zeros_like(images)
+    for i, image in enumerate(images):
+        canvas = np.zeros((48, 48), np.float32)
+        canvas[10:38, 10:38] = image
+        ys, xs = np.nonzero(canvas > 64)
+        # A line across the digit, a little past it, at varying slants: some cross out "/" and some "\".
+        x0, x1 = xs.min() - rng.integers(0, 4), xs.max() + rng.integers(0, 4)
+        y0, y1 = ys.max() - rng.integers(-2, 6), ys.min() + rng.integers(-2, 6)
+        if rng.random() < 0.5:
+            y0, y1 = y1, y0
+        # Every pixel within half a pen width of the line gets ink.
+        gy, gx = np.mgrid[0:48, 0:48]
+        along = np.clip(((gx - x0) * (x1 - x0) + (gy - y0) * (y1 - y0)) / ((x1 - x0) ** 2 + (y1 - y0) ** 2), 0, 1)
+        near = np.hypot(gx - x0 - along * (x1 - x0), gy - y0 - along * (y1 - y0)) <= rng.uniform(0.6, 1.2)
+        canvas[near] = np.maximum(canvas[near], rng.integers(180, 256))
+        ys, xs = np.nonzero(canvas > 0)
+        box = canvas[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+        scale = 20 / max(box.shape)
+        size = [max(1, round(side * scale)) for side in box.shape]
+        ink = tf.image.resize(box[..., None], size, antialias=True).numpy()[..., 0]
+        total = ink.sum()
+        cy = (ink.sum(1) * np.arange(ink.shape[0])).sum() / total
+        cx = (ink.sum(0) * np.arange(ink.shape[1])).sum() / total
+        top = int(np.clip(round(14 - cy), 0, 28 - ink.shape[0]))
+        left = int(np.clip(round(14 - cx), 0, 28 - ink.shape[1]))
+        out[i, top:top + ink.shape[0], left:left + ink.shape[1]] = ink
+    return out
+
+
 def scaled(images):
     return images[..., None].astype("float32") / 255
 
@@ -53,8 +84,12 @@ def main():
     ex, ey = emnist("train")
     ex_test, ey_test = emnist("test")
 
-    x = scaled(np.concatenate([mx, ex]))
-    y = np.concatenate([my, ey])
+    rng = np.random.default_rng(1)
+    images = np.concatenate([mx, ex])
+    labels = np.concatenate([my, ey])
+    crossed = rng.choice(len(labels), 120_000, replace=False)
+    x = scaled(np.concatenate([images, struck(images[crossed], rng)]))
+    y = np.concatenate([labels, labels[crossed]])
     order = np.random.permutation(len(y))  # validation_split takes the tail
     x, y = x[order], y[order]
 
@@ -94,10 +129,14 @@ def main():
     print(f"digits.tflite: {len(model) // 1024} KB")
 
     # Scored from the exported file, since that is what the phone runs.
-    for name, images, labels in [("MNIST", mx_test, my_test), ("EMNIST", ex_test, ey_test)]:
+    for name, images, labels, floor in [
+        ("MNIST", mx_test, my_test, 0.99),
+        ("EMNIST", ex_test, ey_test, 0.99),
+        ("MNIST struck through", struck(mx_test, np.random.default_rng(2)), my_test, 0.9),
+    ]:
         accuracy = tflite_accuracy(model, scaled(images), labels)
         print(f"{name} test accuracy: {accuracy:.4f}")
-        assert accuracy > 0.99, f"{name} is below 99%"
+        assert accuracy > floor, f"{name} is below {floor:.0%}"
 
 
 if __name__ == "__main__":

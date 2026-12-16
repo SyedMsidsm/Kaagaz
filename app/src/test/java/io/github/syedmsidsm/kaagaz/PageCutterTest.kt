@@ -70,6 +70,26 @@ class PageCutterTest {
     }
 
     @Test
+    fun ignoresTheBorrowedOneBesideADigit() {
+        // Small and raised, between the 5 and the 3.
+        val page = sum { rect(120, 168, 34, 6); rect(225, 32, 6, 28) }.cut()!!
+        assertEquals(2, page.top.size)
+    }
+
+    @Test
+    fun ignoresAMarkJustAboveADigit() {
+        val page = sum { rect(120, 168, 34, 6); rect(192, 22, 8, 16) }.cut()!!
+        assertEquals(listOf(2, 2), listOf(page.top.size, page.bottom.size))
+    }
+
+    @Test
+    fun readsTheNumberUnderTheBorrowingMarks() {
+        // A full-size digit left of the tens and another before the ones, as in "4 5 13".
+        val page = sum { rect(120, 168, 34, 6); digit(130, 40); rect(226, 40, 6, 60) }.cut()!!
+        assertEquals(2, page.top.size)
+    }
+
+    @Test
     fun blankPaperIsNotASum() {
         assertNull(Paper().cut())
     }
