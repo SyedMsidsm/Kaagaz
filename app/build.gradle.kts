@@ -14,8 +14,8 @@ android {
         applicationId = "io.github.syedmsidsm.kaagaz"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 4
-        versionName = "0.4-prototype"
+        versionCode = 5
+        versionName = "0.5-prototype"
     }
     buildTypes {
         release {

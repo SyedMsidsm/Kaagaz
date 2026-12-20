@@ -76,7 +76,13 @@ private fun lessonFor(method: Method): Lesson = when (method) {
  * Online videos for a mistake, as title and address, opened in YouTube or DIKSHA. Each one is watched
  * by a person before it goes in this list. The button shows only for a mistake that has one.
  */
-private val videos = mapOf<Method, List<Pair<String, String>>>()
+private val carrying = listOf(
+    "वीडियो 1 · DRS Primary Vidhyakul" to "https://www.youtube.com/watch?v=D95TZn5iD8w",
+    "वीडियो 2 · Dilshad Fast Classes" to "https://www.youtube.com/watch?v=LVOZ771GJRw",
+)
+
+// Borrowing and zero have none yet: no video found so far crosses out the digit it borrows from.
+private val videos = mapOf(Method.FORGOT_CARRY to carrying, Method.WHOLE_COLUMN to carrying)
 
 @Composable
 fun LessonScreen(method: Method, state: KaagazViewModel) {

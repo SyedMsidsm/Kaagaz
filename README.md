@@ -10,11 +10,11 @@ Status, Dec 11 2026: idea stage. This repo was created on Dec 11 and all of the 
 
 The preview is a smaller app than the one described below. You type the sum and the child's answer, or photograph them, and it names the mistake and speaks a hint in Hindi or English. Kannada and a second handwriting reader come later. It needs Android 8.0 or newer. It asks for the camera and no internet permission.
 
-1. On the phone, download [kaagaz-0.4.apk](https://github.com/SyedMsidsm/Kaagaz/releases/download/v0.4/kaagaz-0.4.apk).
+1. On the phone, download [kaagaz-0.5.apk](https://github.com/SyedMsidsm/Kaagaz/releases/download/v0.5/kaagaz-0.5.apk).
 2. Tap the file. If Android asks, allow the app you opened it from to install unknown apps, then tap **Install**.
 3. Open Kaagaz and tap **Try 53 − 17 = 46**.
 
-With a computer and USB debugging turned on, `adb install kaagaz-0.4.apk` does the same.
+With a computer and USB debugging turned on, `adb install kaagaz-0.5.apk` does the same.
 
 To read a sum with the camera, tap **Read from the notebook**, hold the phone flat over the page and fit one sum in the frame: top number, sign and bottom number, a line, then the answer. Hold still and the photo takes itself once all three numbers are clear; otherwise tap **Take the photo**. Write with a pen and keep the digits apart. Check the numbers before tapping **Check**, because the reading can be wrong. The photo is not saved.
 
