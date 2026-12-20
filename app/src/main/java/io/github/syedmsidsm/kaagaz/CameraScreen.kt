@@ -42,6 +42,10 @@ import kotlinx.coroutines.asExecutor
 private const val FRAME_WIDTH = 0.8f
 private const val FRAME_HEIGHT = 0.7f
 
+// A preview darker than this, out of 255, gets the torch.
+// shortcut: the camera brightens a dim page by itself, so this only catches fairly dark ones; the button covers the rest.
+private const val DARK = 80
+
 @Composable
 fun CameraScreen(state: KaagazViewModel) {
     val context = LocalContext.current
@@ -74,6 +78,9 @@ private fun Viewfinder(state: KaagazViewModel) {
     }
     var busy by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
+    var torch by remember { mutableStateOf(false) }
+    var torchChosen by remember { mutableStateOf(false) } // once tapped, the light stays as the user left it
+    LaunchedEffect(torch) { camera.enableTorch(torch) }
 
     Note("Fit one sum in the frame and hold still: the photo takes itself. You can also tap the button.", Ink, 15)
     Box(Modifier.fillMaxWidth().height(420.dp), contentAlignment = Alignment.Center) {
@@ -119,7 +126,7 @@ private fun Viewfinder(state: KaagazViewModel) {
                         gray[i] = ((c shr 16 and 255) * 299 + (c shr 8 and 255) * 587 + (c and 255) * 114) / 1000
                     }
                     val page = cutPage(gray, photo.width, photo.height)
-                    finish(page?.let(state.reader::read), "No sum found. Use good light and fit all three rows inside the frame.")
+                    finish(page?.let(state.reader::read), "No sum found. Turn the light on if the page is dim, and fit all three rows inside the frame.")
                 }
 
                 override fun onError(exception: ImageCaptureException) {
@@ -132,13 +139,23 @@ private fun Viewfinder(state: KaagazViewModel) {
     DisposableEffect(camera) {
         val still = Stillness()
         camera.setImageAnalysisAnalyzer(Dispatchers.Default.asExecutor()) { frame ->
-            val ready = frame.use { still.see(coarse(it), SystemClock.elapsedRealtime()) }
-            if (ready) view.post { if (state.camera) shoot(byItself = true) }
+            val blocks = frame.use { coarse(it) }
+            val ready = still.see(blocks, SystemClock.elapsedRealtime())
+            val dark = blocks.average() < DARK
+            if (ready || dark) view.post {
+                if (!state.camera) return@post
+                if (dark && !torchChosen) torch = true
+                if (ready) shoot(byItself = true)
+            }
         }
         onDispose { camera.clearImageAnalysisAnalyzer() }
     }
 
     problem?.let { Note(it, Red) }
+    QuietButton(if (torch) "🔦  Light off" else "🔦  Light on", Modifier.fillMaxWidth()) {
+        torch = !torch
+        torchChosen = true
+    }
     BigButton(if (busy) "Reading…" else "Take the photo", enabled = !busy) { shoot(byItself = false) }
 }
 

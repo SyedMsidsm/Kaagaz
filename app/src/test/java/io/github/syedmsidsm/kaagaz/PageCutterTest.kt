@@ -46,6 +46,15 @@ private fun sum(sign: Paper.() -> Unit) = Paper().apply {
 
 class PageCutterTest {
     @Test
+    fun readsALeaningPlus() {
+        val page = sum {
+            for (y in 0 until 46) rect(138 - y / 2, 146 + y, 8, 1) // upright stroke, top to the right
+            rect(108, 168, 40, 5)
+        }.cut()!!
+        assertEquals(Sum.Op.ADD, page.op)
+    }
+
+    @Test
     fun cutsASubtractionOnRuledPaper() {
         val page = sum { rect(120, 168, 34, 6) }.cut()!!
         assertEquals(Sum.Op.SUBTRACT, page.op)

@@ -212,12 +212,23 @@ private fun joinPieces(row: List<Blob>): List<Blob> {
     return digits
 }
 
-/** A plus keeps nearly all its ink on the two middle bands. */
+/**
+ * A plus is narrow above and below a crossbar near the middle. Handwritten ones lean, so the upright
+ * stroke is judged one line at a time and need not be straight up.
+ */
 private fun isPlus(blob: Blob, width: Int): Boolean {
-    val onCross = blob.pixels.count {
-        abs(it % width - (blob.left + blob.right) / 2) <= blob.w / 6 || abs(it / width - blob.midY) <= blob.h / 6
+    if (blob.w >= 2 * blob.h || blob.h > 2.5 * blob.w) return false
+    val first = IntArray(blob.h) { width }
+    val last = IntArray(blob.h)
+    for (i in blob.pixels) {
+        val line = i / width - blob.top
+        first[line] = min(first[line], i % width)
+        last[line] = max(last[line], i % width)
     }
-    return blob.w < 2 * blob.h && blob.h < 2 * blob.w && onCross > blob.pixels.size * 0.9
+    val across = IntArray(blob.h) { last[it] - first[it] + 1 }
+    val bar = across.indices.filter { across[it] > 0.45 * blob.w }
+    return across.max() >= 0.8 * blob.w && bar.size <= 0.4 * blob.h &&
+        bar.first() > blob.h / 5 && bar.last() < blob.h * 4 / 5
 }
 
 /** Like MNIST: the longer side scaled to 20 pixels, centre of the ink in the middle of 28 x 28. */
