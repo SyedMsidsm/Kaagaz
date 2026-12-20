@@ -56,24 +56,33 @@ fun cutPage(gray: IntArray, width: Int, height: Int): Page? {
     }
     for (sign in flat) rows.minByOrNull { row -> abs(row.map { it.midY }.average() - sign.midY) }?.add(sign)
     rows.removeAll { row -> row.all(::small) } // marks on a line of their own
-    if (rows.size != 3) return null
-
-    val (first, second, third) = rows.map { joinPieces(it) }
-    if (second.size < 2) return null
-    val sign = second.first()
-    val op = when {
-        sign in flat -> Sum.Op.SUBTRACT
-        isPlus(sign, width) -> Sum.Op.ADD
-        else -> return null
-    }
-    // Marks beside a digit, such as the borrowed 1 in front of a 3. The plus sign is often small, so it is not filtered.
-    val bottom = second.drop(1).filterNot(::small)
-    val answer = third.filterNot(::small)
-    val top = inColumns(first.filterNot(::small), if (bottom.size > answer.size) bottom else answer)
-    // Two three-digit numbers can add up to four digits.
-    if (top.size !in 1..3 || bottom.size !in 1..3 || answer.size !in 1..4) return null
+    fun midY(row: List<Blob>) = row.map { it.midY }.average()
+    val lines = rows.map { joinPieces(it) }
     fun pictures(row: List<Blob>) = row.map { picture(it, width) }
-    return Page(pictures(top), op, pictures(bottom), pictures(answer))
+    fun sumAt(start: Int): Page? {
+        val (first, second, third) = lines.subList(start, start + 3)
+        // Another number close above is a third one to add, which this does not read.
+        val above = lines.getOrNull(start - 1)
+        if (above != null && above.count { !small(it) } > 1 &&
+            midY(first) - midY(above) < 1.5 * (midY(second) - midY(first))
+        ) return null
+        if (second.size < 2) return null
+        val sign = second.first()
+        val op = when {
+            sign in flat -> Sum.Op.SUBTRACT
+            isPlus(sign, width) -> Sum.Op.ADD
+            else -> return null
+        }
+        // Marks beside a digit, such as the borrowed 1 in front of a 3. The plus sign is often small, so it is not filtered.
+        val bottom = second.drop(1).filterNot(::small)
+        val answer = third.filterNot(::small)
+        val top = inColumns(first.filterNot(::small), if (bottom.size > answer.size) bottom else answer)
+        // Two three-digit numbers can add up to four digits.
+        if (top.size !in 1..3 || bottom.size !in 1..3 || answer.size !in 1..4) return null
+        return Page(pictures(top), op, pictures(bottom), pictures(answer))
+    }
+    // A carried digit or the sum above can add lines, so take the three that read as a sum, nearest the middle.
+    return (0..lines.size - 3).sortedBy { abs(midY(lines[it + 1]) - height / 2) }.firstNotNullOfOrNull(::sumAt)
 }
 
 /** Ink is whatever is clearly darker than the paper around it, so shadows don't count. */

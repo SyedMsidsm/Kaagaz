@@ -105,6 +105,23 @@ class PageCutterTest {
     }
 
     @Test
+    fun readsPastACarriedDigitOnItsOwnLine() {
+        val page = sum { rect(120, 168, 36, 6); rect(135, 153, 6, 36); rect(186, 2, 8, 36) }.cut()!!
+        assertEquals(listOf(2, 2, 2), listOf(page.top.size, page.bottom.size, page.answer.size))
+    }
+
+    @Test
+    fun threeNumbersToAddAreNotRead() {
+        val page = Paper().apply {
+            for (y in listOf(10, 100, 190, 300)) { digit(180, y); digit(240, y) }
+            rect(120, 218, 36, 6)
+            rect(135, 203, 6, 36)
+            rect(110, 270, 190, 6)
+        }.cut()
+        assertNull(page)
+    }
+
+    @Test
     fun blankPaperIsNotASum() {
         assertNull(Paper().cut())
     }
