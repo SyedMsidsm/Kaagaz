@@ -47,6 +47,7 @@ class MainActivity : ComponentActivity() {
                         when {
                             state.camera -> CameraScreen(state)
                             verdict == null -> MainScreen(state)
+                            state.lesson != null -> LessonScreen(state.lesson!!, state)
                             state.xray -> XrayScreen(verdict) { state.xray = false }
                             else -> ResultScreen(verdict, state)
                         }

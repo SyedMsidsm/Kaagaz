@@ -70,7 +70,8 @@ fun cutPage(gray: IntArray, width: Int, height: Int): Page? {
     val bottom = second.drop(1).filterNot(::small)
     val answer = third.filterNot(::small)
     val top = inColumns(first.filterNot(::small), if (bottom.size > answer.size) bottom else answer)
-    if (listOf(top, bottom, answer).any { it.size !in 1..3 }) return null
+    // Two three-digit numbers can add up to four digits.
+    if (top.size !in 1..3 || bottom.size !in 1..3 || answer.size !in 1..4) return null
     fun pictures(row: List<Blob>) = row.map { picture(it, width) }
     return Page(pictures(top), op, pictures(bottom), pictures(answer))
 }

@@ -33,6 +33,14 @@ fun separatingSum(asked: Sum, suspects: List<Method>, random: Random = Random.De
     return fallback
 }
 
+/** A new sum, shaped like [asked], on which [method] goes wrong again: the retry after a lesson. */
+fun trapSum(asked: Sum, method: Method, random: Random = Random.Default): Sum? {
+    val bottoms = sameLength(asked.bottom).shuffled(random)
+    return sameLength(asked.top).shuffled(random).asSequence()
+        .flatMap { top -> bottoms.asSequence().map { Sum(top, it, asked.op) } }
+        .firstOrNull { it != asked && hints(it, method).isNotEmpty() }
+}
+
 /**
  * What [childAnswer] to the separating sum says about the [suspects] from the first sum.
  * A suspect may give the right answer here (0 − N = N on 52 − 17), and then a right answer points to it:

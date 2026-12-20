@@ -55,6 +55,13 @@ fun ResultScreen(verdict: Verdict, state: KaagazViewModel) {
             is Verdict.Unsure -> NotSureYet(verdict, state::askNext)
             is Verdict.Found -> Found(verdict, state)
         }
+        state.stuckOn?.takeIf { verdict !is Verdict.Right }?.let { method ->
+            Sheet(edge = Blue) {
+                Kind("▶ Watch and learn", Blue)
+                Heading("Still stuck after three hints? See a short lesson, then try a new sum.", 17)
+                BigButton("देखो और सीखो · Watch the lesson") { state.lesson = method }
+            }
+        }
         QuietButton("How Kaagaz decided · X-ray", Modifier.fillMaxWidth()) { state.xray = true }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             QuietButton("Change the sum", Modifier.weight(1f), onClick = state::back)
@@ -214,7 +221,7 @@ private fun LanguageSwitch(chosen: Language, onChoose: (Language) -> Unit) {
 
 /** Listen, Stop while speaking, or why the phone cannot speak. */
 @Composable
-private fun ListenButton(voice: Voice, language: Language, onListen: () -> Unit) {
+fun ListenButton(voice: Voice, language: Language, onListen: () -> Unit) {
     val missing = voice.ready && !voice.has(language)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Button(
@@ -259,7 +266,7 @@ private fun Guide(sum: Sum, method: Method) {
  * right. Drawn only when the trouble is between the ones and the tens.
  */
 @Composable
-private fun Sticks(sum: Sum, method: Method) {
+fun Sticks(sum: Sum, method: Method) {
     val adds = sum.op == Sum.Op.ADD
     val ones = digitAt(sum.top, 0)
     val bottom = digitAt(sum.bottom, 0)

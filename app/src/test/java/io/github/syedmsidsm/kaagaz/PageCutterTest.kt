@@ -90,6 +90,12 @@ class PageCutterTest {
     }
 
     @Test
+    fun keepsAFourDigitAnswer() {
+        val page = sum { rect(120, 168, 36, 6); rect(135, 153, 6, 36); digit(60, 260); digit(300, 260) }.cut()!!
+        assertEquals(4, page.answer.size)
+    }
+
+    @Test
     fun blankPaperIsNotASum() {
         assertNull(Paper().cut())
     }

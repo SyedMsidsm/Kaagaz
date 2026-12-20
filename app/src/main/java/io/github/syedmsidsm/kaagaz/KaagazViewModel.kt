@@ -5,7 +5,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
+import io.github.syedmsidsm.kaagaz.mistakes.Method
 import io.github.syedmsidsm.kaagaz.mistakes.Sum
+import io.github.syedmsidsm.kaagaz.mistakes.trapSum
 
 /** What is typed and what is on screen. Survives rotation. */
 class KaagazViewModel(application: Application) : AndroidViewModel(application) {
@@ -29,6 +31,13 @@ class KaagazViewModel(application: Application) : AndroidViewModel(application) 
         private set
 
     var xray by mutableStateOf(false)
+
+    /** The hinted mistake, once the child is still wrong after the last hint. */
+    var stuckOn by mutableStateOf<Method?>(null)
+        private set
+
+    /** The lesson on screen, if any. */
+    var lesson by mutableStateOf<Method?>(null)
 
     /** Kept here so that closing the X-ray comes back to the same hint. */
     var hintLevel by mutableStateOf(1)
@@ -57,6 +66,7 @@ class KaagazViewModel(application: Application) : AndroidViewModel(application) 
         get() = Attempt(typedSum ?: return null, answer.toIntOrNull() ?: return null)
 
     fun check() {
+        stuckOn = null
         verdict = judge(typed ?: return, waiting)
         xray = false
         hintLevel = 1
@@ -85,11 +95,16 @@ class KaagazViewModel(application: Application) : AndroidViewModel(application) 
 
     /** Back to the main screen with the sum still filled in. */
     fun back() {
-        if (xray) xray = false else verdict = null
+        when {
+            lesson != null -> lesson = null
+            xray -> xray = false
+            else -> verdict = null
+        }
     }
 
     fun tryAnother() {
         verdict = null
+        stuckOn = null
         waiting = null
         top = ""
         bottom = ""
@@ -116,8 +131,20 @@ class KaagazViewModel(application: Application) : AndroidViewModel(application) 
     /** The child's second try at the sum that was hinted. */
     fun recheck(sum: Sum, again: Int) {
         waiting = null
+        val hinted = (verdict as? Verdict.Found)?.method
         fill(sum, again.toString())
         check()
+        if (verdict !is Verdict.Right) stuckOn = hinted
+    }
+
+    /** After a lesson: a new sum with the same trap, to be worked on paper. */
+    fun tryAgain(method: Method) {
+        val old = typedSum ?: return
+        val next = trapSum(old, method) ?: return
+        lesson = null
+        tryAnother()
+        fill(next, "")
+        photoNote = "New sum for the child: $next. Work it on paper, then type or photograph the answer."
     }
 
     private fun fill(sum: Sum, written: String) {
