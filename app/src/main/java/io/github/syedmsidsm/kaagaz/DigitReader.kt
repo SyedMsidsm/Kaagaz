@@ -16,7 +16,7 @@ fun numberFrom(probabilities: List<FloatArray>): Int? = probabilities.fold(0) { 
     number * 10 + digit
 }
 
-/** The digit model in assets/digits.tflite, trained by training/train_digits.py. */
+/** The digit model in assets/digits.tflite, trained by training/train_digits_pen.py. */
 class DigitReader(context: Context) : AutoCloseable {
     private val net = Interpreter(
         context.assets.open("digits.tflite").use { it.readBytes() }.let {
